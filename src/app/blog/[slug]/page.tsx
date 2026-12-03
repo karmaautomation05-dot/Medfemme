@@ -9,8 +9,9 @@ export async function generateStaticParams() {
   return blogPosts.map((post) => ({ slug: post.slug }))
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const post = blogPosts.find((p) => p.slug === params.slug)
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const post = blogPosts.find((p) => p.slug === slug)
   if (!post) return {}
   return {
     title: post.metaTitle,
@@ -51,15 +52,16 @@ const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 
 interface Props {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }
 
-export default function BlogPostPage({ params }: Props) {
-  const post = blogPosts.find((p) => p.slug === params.slug)
+export default async function BlogPostPage({ params }: Props) {
+  const { slug } = await params
+  const post = blogPosts.find((p) => p.slug === slug)
   if (!post) return null
 
   const relatedPosts = blogPosts
-    .filter((p) => p.slug !== params.slug && (p.category === post.category || post.relatedSlugs?.includes(p.slug)))
+    .filter((p) => p.slug !== slug && (p.category === post.category || post.relatedSlugs?.includes(p.slug)))
     .slice(0, 3)
 
   const schema = {
