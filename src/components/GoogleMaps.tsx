@@ -40,7 +40,7 @@ export default function GoogleMaps() {
       mapEmbed: "https://maps.google.com/maps?q=Medfemme%20Women's%20Clinic,%207/198-A,%20Anand%20Bazar,%20Khalasi%20Line,%20Swaroop%20Nagar,%20Kanpur,%20Uttar%20Pradesh%20208002&t=&z=15&ie=UTF8&iwloc=&output=embed",
       mapLink: "https://maps.app.goo.gl/Vv87DN47pUj1SVAD9",
       hours: '4:30 PM – 6:30 PM',
-      days: 'Everyday',
+      days: 'Monday to Friday',
       phone: '+91 7309038872'
     }
   ]

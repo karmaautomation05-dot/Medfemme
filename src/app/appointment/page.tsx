@@ -37,7 +37,7 @@ export default function Appointment() {
                 </div>
                 <div>
                   <h4 className="font-bold text-slate-900">Clinic Hours</h4>
-                  <p className="text-sm text-slate-500">4:30 PM to 6:30 PM Everyday</p>
+                  <p className="text-sm text-slate-500">4:30 PM to 6:30 PM (Monday to Friday)</p>
                 </div>
              </div>
              <div className="flex items-center gap-4 p-6 rounded-2xl bg-slate-50 border border-slate-100">
