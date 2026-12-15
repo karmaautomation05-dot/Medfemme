@@ -1,0 +1,65 @@
+name: Sync to GitLab
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: gitlab-mirror
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-gitlab:
+    name: Mirror GitHub to GitLab
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure SSH for GitLab
+        env:
+          GITLAB_SSH_PRIVATE_KEY: ${{ secrets.GITLAB_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$GITLAB_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          printf '%s\n' "gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+          cat <<'EOF' > ~/.ssh/config
+          Host gitlab.com
+            HostName gitlab.com
+            User git
+            IdentityFile ~/.ssh/id_ed25519
+            IdentitiesOnly yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            StrictHostKeyChecking yes
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Fetch all branches and tags and push to GitLab
+        run: |
+          git checkout --detach
+          git fetch --prune origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+
+          if git remote get-url gitlab >/dev/null 2>&1; then
+            git remote set-url gitlab git@gitlab.com:karma-automation-group/Medfemme.git
+          else
+            git remote add gitlab git@gitlab.com:karma-automation-group/Medfemme.git
+          fi
+
+          git push gitlab --all
+          git push gitlab --tags
+
+      - name: Clean up SSH private key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 ~/.ssh/config
