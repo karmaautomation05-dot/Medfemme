@@ -1,0 +1,60 @@
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-typecheck:
+    name: Build and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (npm ci)
+        id: install
+        run: npm ci
+
+      - name: Build website (npm run build)
+        id: build
+        run: npm run build
+
+      # Runs even if the build fails, so both results are always reported.
+      # Kept after the build because the build generates types that tsc reads.
+      - name: TypeScript check (npx tsc --noEmit)
+        id: typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc --noEmit
+
+      - name: Report results
+        if: ${{ always() }}
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+        run: |
+          {
+            echo "| Command | Result |"
+            echo "|---|---|"
+            echo "| \`npm ci\` | ${INSTALL:-not run} |"
+            echo "| \`npm run build\` | ${BUILD:-not run} |"
+            echo "| \`npx tsc --noEmit\` | ${TYPECHECK:-not run} |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
